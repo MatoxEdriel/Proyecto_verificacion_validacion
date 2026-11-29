@@ -12,6 +12,8 @@ bun dev
 
 Abrir http://localhost:3000
 
+Guía paso a paso: [teams/06-guia-instalacion.md](teams/06-guia-instalacion.md)
+
 ## Verificar tipos
 
 ```bash
