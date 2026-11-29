@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { Icon } from "../components/Icon";
-import { FormModal, RecordModal } from "../components/Modal";
+import { ConfirmModal, FormModal, RecordModal } from "../components/Modal";
 import { ActionButton, DataTable, ErrorMessage, Identity, NewButton, Sheet } from "../components/ui";
 
 type Loan = {
@@ -32,6 +32,8 @@ export function Loans() {
   const [editing, setEditing] = useState<Loan | null>(null);
   const [selected, setSelected] = useState<Loan | null>(null);
   const [error, setError] = useState("");
+  const [removing, setRemoving] = useState<Loan | null>(null);
+  const [removeError, setRemoveError] = useState("");
   const [formError, setFormError] = useState("");
 
   async function run(action: () => Promise<void>, report = setError) {
@@ -89,12 +91,18 @@ export function Loans() {
     });
   }
 
+  function askRemove(loan: Loan) {
+    setError("");
+    setRemoveError("");
+    setRemoving(loan);
+  }
+
   function remove(loan: Loan) {
-    if (!confirm("¿Eliminar este préstamo?")) return;
     run(async () => {
       await api("DELETE", `/loans/${loan.id}`);
+      setRemoving(null);
       await load();
-    });
+    }, setRemoveError);
   }
 
   return (
@@ -120,7 +128,7 @@ export function Loans() {
                       <ActionButton icon="return" label="Registrar devolución" onClick={() => giveBack(loan)} />
                     </>
                   )}
-                  <ActionButton icon="delete" label="Eliminar" danger onClick={() => remove(loan)} />
+                  <ActionButton icon="delete" label="Eliminar" danger onClick={() => askRemove(loan)} />
                 </div>
               </td>
             </tr>
@@ -170,6 +178,20 @@ export function Loans() {
             <input className="input w-full" name="dueDate" type="date" value={editing.dueDate} onChange={(e) => setEditing({ ...editing, dueDate: e.target.value })} />
           </label>
         </FormModal>
+      )}
+      {removing && (
+        <ConfirmModal
+          title="Eliminar préstamo"
+          subtitle={`${removing.bookTitle} · ${removing.userName}`}
+          message={
+            removing.status === "active"
+              ? "¿Seguro que desea eliminar este préstamo? El libro volverá a estar disponible."
+              : "¿Seguro que desea eliminar este préstamo del historial?"
+          }
+          error={removeError}
+          onConfirm={() => remove(removing)}
+          onClose={() => setRemoving(null)}
+        />
       )}
       {selected && (
         <RecordModal

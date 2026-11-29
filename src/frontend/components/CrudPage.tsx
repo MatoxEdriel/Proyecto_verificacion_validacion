@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { invalidEmailMessage, isEmail } from "../../lib/email";
 import { api } from "../api";
 import type { AnimationName } from "./Animation";
-import { FormModal, RecordModal } from "./Modal";
+import { ConfirmModal, FormModal, RecordModal } from "./Modal";
 import { TextInput } from "./TextInput";
 import { ActionButton, DataTable, ErrorMessage, NewButton, Sheet } from "./ui";
 
@@ -27,6 +27,8 @@ export function CrudPage({ path, singular, plural, icon, fields, columns, summar
   const [editing, setEditing] = useState<number | "new" | null>(null);
   const [selected, setSelected] = useState<Row | null>(null);
   const [error, setError] = useState("");
+  const [removing, setRemoving] = useState<Row | null>(null);
+  const [removeError, setRemoveError] = useState("");
   const [formError, setFormError] = useState("");
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
@@ -73,12 +75,18 @@ export function CrudPage({ path, singular, plural, icon, fields, columns, summar
     }, setFormError);
   }
 
+  function askRemove(row: Row) {
+    setError("");
+    setRemoveError("");
+    setRemoving(row);
+  }
+
   function remove(row: Row) {
-    if (!confirm(`¿Eliminar este ${singular}?`)) return;
     run(async () => {
       await api("DELETE", `${path}/${row.id}`);
+      setRemoving(null);
       await load();
-    });
+    }, setRemoveError);
   }
 
   return (
@@ -95,7 +103,7 @@ export function CrudPage({ path, singular, plural, icon, fields, columns, summar
                 <div className="flex justify-end gap-1">
                   <ActionButton icon="view" label="Consultar" onClick={() => run(async () => setSelected(await api<Row>("GET", `${path}/${row.id}`)))} />
                   <ActionButton icon="edit" label="Editar" onClick={() => open(row)} />
-                  <ActionButton icon="delete" label="Eliminar" danger onClick={() => remove(row)} />
+                  <ActionButton icon="delete" label="Eliminar" danger onClick={() => askRemove(row)} />
                 </div>
               </td>
             </tr>
@@ -131,6 +139,16 @@ export function CrudPage({ path, singular, plural, icon, fields, columns, summar
             );
           })}
         </FormModal>
+      )}
+      {removing && (
+        <ConfirmModal
+          title={`Eliminar ${singular}`}
+          subtitle={summary(removing).title}
+          message={`¿Seguro que desea eliminar este ${singular}?`}
+          error={removeError}
+          onConfirm={() => remove(removing)}
+          onClose={() => setRemoving(null)}
+        />
       )}
       {selected && <RecordModal {...summary(selected)} onEdit={() => open(selected)} onClose={() => setSelected(null)} />}
     </>

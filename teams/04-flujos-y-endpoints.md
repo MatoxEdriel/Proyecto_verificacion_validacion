@@ -82,7 +82,7 @@ Las acciones de cada fila son botones con icono; el nombre aparece al pasar el c
 2. El usuario aparece en la tabla "Todos los usuarios".
 3. **Consultar** abre su ficha, desde la que también se puede editar.
 4. **Editar** abre la ventana con los datos; se confirma con **Actualizar**.
-5. **Eliminar** pide confirmación. Si tiene préstamos activos aparece el error.
+5. **Eliminar** abre una ventana de confirmación. Si tiene préstamos activos, el error aparece en esa misma ventana.
 
 ## Libros
 

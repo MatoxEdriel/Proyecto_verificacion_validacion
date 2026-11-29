@@ -111,3 +111,34 @@ export function RecordModal({ title, subtitle, badge, items, onEdit, onClose }: 
     </Modal>
   );
 }
+
+type ConfirmModalProps = {
+  title: string;
+  subtitle: string;
+  message: string;
+  error: string;
+  onConfirm: () => void;
+  onClose: () => void;
+};
+
+export function ConfirmModal({ title, subtitle, message, error, onConfirm, onClose }: ConfirmModalProps) {
+  return (
+    <Modal title={title} subtitle={subtitle} badge={<Icon name="delete" />} onClose={onClose}>
+      <p className="px-6 py-5 font-semibold">{message}</p>
+      {error && (
+        <div role="alert" className="alert alert-error mx-6 mb-4 font-bold">
+          {error}
+        </div>
+      )}
+      <div className="dialog-footer">
+        <button type="button" className="btn btn-error px-6" onClick={onConfirm}>
+          <Icon name="delete" />
+          Eliminar
+        </button>
+        <button type="button" className="btn btn-ghost" onClick={onClose}>
+          Cancelar
+        </button>
+      </div>
+    </Modal>
+  );
+}
