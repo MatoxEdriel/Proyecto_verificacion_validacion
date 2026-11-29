@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import type { Db } from "../src/db/client";
+import { users } from "../src/db/schema";
 import { createUser, deleteUser, getUser, listUsers, updateUser } from "../src/modules/users/users.service";
 import { testDb, testServer } from "./helpers";
 
@@ -41,6 +42,32 @@ describe("users service", () => {
     const { id } = createUser(db, valid);
     deleteUser(db, id);
     expect(() => getUser(db, id)).toThrow("Usuario no encontrado");
+  });
+
+  test("deletes logically and keeps the row", () => {
+    const { id } = createUser(db, valid);
+    deleteUser(db, id);
+    expect(db.select().from(users).all()).toMatchObject([{ id, deletedAt: expect.any(String) }]);
+    expect(listUsers(db)).toHaveLength(0);
+  });
+
+  test("a deleted user cannot be updated or deleted again", () => {
+    const { id } = createUser(db, valid);
+    deleteUser(db, id);
+    expect(() => updateUser(db, id, { phone: "1" })).toThrow("Usuario no encontrado");
+    expect(() => deleteUser(db, id)).toThrow("Usuario no encontrado");
+  });
+
+  test("[RF-1] idNumber and email of a deleted user stay taken", () => {
+    deleteUser(db, createUser(db, valid).id);
+    expect(() => createUser(db, { ...other, idNumber: valid.idNumber })).toThrow("Ya existe un usuario con esa cédula");
+    expect(() => createUser(db, { ...other, email: valid.email })).toThrow("Ya existe un usuario con ese correo");
+  });
+
+  test("deletedAt cannot be set by the client", () => {
+    const { id } = createUser(db, { ...valid, deletedAt: "2026-01-01" } as any);
+    updateUser(db, id, { deletedAt: "2026-01-01", phone: "1" } as any);
+    expect(listUsers(db)).toHaveLength(1);
   });
 
   test("lists all users", () => {
@@ -109,7 +136,8 @@ describe("users api", () => {
   });
 
   test("[RF-6] every endpoint returns 403 without role and changes nothing", async () => {
-    const { body } = await server.call("POST", "/api/users", valid);
+    const fresh = { ...valid, idNumber: "0911111111", email: "rosa@example.com" };
+    const { body } = await server.call("POST", "/api/users", fresh);
     const path = `/api/users/${body.id}`;
     const requests: [string, string, unknown?][] = [
       ["GET", "/api/users"],

@@ -59,6 +59,8 @@ Los textos se recortan (`trim`) antes de guardarse.
 | Préstamo devuelto no se modifica | El préstamo ya fue devuelto | 409 |
 | Usuario sin préstamos activos para eliminar | El usuario tiene préstamos activos | 409 |
 | Libro sin préstamos activos para eliminar | El libro tiene préstamos activos | 409 |
+| Usuario o libro eliminado no se puede usar | Usuario no encontrado / Libro no encontrado | 404 |
+| Cédula, correo e ISBN de eliminados siguen ocupados | Ya existe un … con ese dato | 409 |
 | Cuerpo JSON de tipo objeto | Datos inválidos | 400 |
 
 ## Verificación de rol
@@ -69,16 +71,17 @@ Cada ruta `/api/*` pasa por `guard()` (`src/lib/role.ts`), que llama a `requireR
 
 ## Pruebas automatizadas
 
-Resultado: **47 pruebas aprobadas, 0 fallidas**. Cobertura total: **92,31 % de funciones** y **98,29 % de líneas** (`bun test --coverage`). La cobertura no incluye el frontend.
+Resultado: **55 pruebas aprobadas, 0 fallidas**. Cobertura total: **92,86 % de funciones** y **98,16 % de líneas** (`bun test --coverage`). La cobertura no incluye el frontend.
 
 Cada prueba usa una base SQLite en memoria (`:memory:`), así no modifica `library.db`.
 
 | Archivo | Pruebas | Qué cubre |
 |---|---|---|
 | `tests/role.test.ts` | 4 | Acceso con rol, sin rol, con otro rol y rutas desconocidas |
-| `tests/users.test.ts` | 17 | Servicio y API de usuarios |
-| `tests/books.test.ts` | 11 | Servicio y API de libros |
-| `tests/loans.test.ts` | 15 | Servicio y API de préstamos, stock y eliminaciones |
+| `tests/users.test.ts` | 21 | Servicio y API de usuarios |
+| `tests/books.test.ts` | 13 | Servicio y API de libros |
+| `tests/loans.test.ts` | 16 | Servicio y API de préstamos, stock y eliminaciones |
+| `tests/seed.test.ts` | 1 | Los datos de ejemplo no se cargan dos veces |
 
 ### Tipos de prueba
 
@@ -95,6 +98,8 @@ Cada prueba usa una base SQLite en memoria (`:memory:`), así no modifica `libra
 | RF-4 | Campos vacíos o cuerpo inválido | 400 | users, books |
 | RF-5 | Registro inexistente | 404 | users, books, loans |
 | RF-6 | Llamada sin rol o con otro rol | 403 | role, users, books, loans |
+
+El borrado lógico se prueba en users, books, loans y seed.
 
 ## Trazabilidad con el enunciado
 

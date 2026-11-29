@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
 import type { Db } from "../src/db/client";
+import { books } from "../src/db/schema";
 import { createBook, deleteBook, getBook, listBooks, updateBook } from "../src/modules/books/books.service";
 import { testDb, testServer } from "./helpers";
 
@@ -29,6 +30,21 @@ describe("books service", () => {
     expect(listBooks(db)).toHaveLength(1);
     deleteBook(db, id);
     expect(listBooks(db)).toHaveLength(0);
+  });
+
+  test("deletes logically and keeps the row", () => {
+    const { id } = createBook(db, valid);
+    deleteBook(db, id);
+    expect(db.select().from(books).all()).toMatchObject([{ id, deletedAt: expect.any(String) }]);
+    expect(listBooks(db)).toHaveLength(0);
+    expect(() => getBook(db, id)).toThrow("Libro no encontrado");
+    expect(() => updateBook(db, id, { title: "x" })).toThrow("Libro no encontrado");
+    expect(() => deleteBook(db, id)).toThrow("Libro no encontrado");
+  });
+
+  test("[RF-1] isbn of a deleted book stays taken", () => {
+    deleteBook(db, createBook(db, valid).id);
+    expect(() => createBook(db, valid)).toThrow("Ya existe un libro con ese ISBN");
   });
 
   test("changing totalCopies adjusts availableCopies", () => {

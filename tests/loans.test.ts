@@ -97,10 +97,19 @@ describe("loans service", () => {
     expect(listLoans(db)).toHaveLength(1);
   });
 
-  test("can delete user and book once the loan is returned", () => {
+  test("deleting user and book keeps the returned loan history", () => {
     updateLoan(db, lend().id, { status: "returned" });
     deleteUser(db, userId);
     deleteBook(db, bookId);
+    expect(listLoans(db)).toMatchObject([{ userName: "Ana Pérez", bookTitle: "Pruebas", status: "returned" }]);
+  });
+
+  test("cannot lend to a deleted user or lend a deleted book", () => {
+    const otherUser = createUser(db, { ...user, idNumber: "0987654321", email: "luis@example.com" }).id;
+    deleteUser(db, userId);
+    expect(() => lend()).toThrow("Usuario no encontrado");
+    deleteBook(db, bookId);
+    expect(() => createLoan(db, { userId: otherUser, bookId, ...dates })).toThrow("Libro no encontrado");
     expect(listLoans(db)).toHaveLength(0);
   });
 });

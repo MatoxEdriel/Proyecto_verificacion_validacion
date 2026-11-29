@@ -54,4 +54,16 @@ Cada una de estas acciones modifica el préstamo y el stock dentro de una misma 
 
 ## Eliminación e historial
 
-Al eliminar un usuario o un libro sin préstamos activos, también se borran sus préstamos devueltos.
+| Registro | Tipo de borrado |
+|---|---|
+| Usuario | Lógico: se guarda la fecha en `deletedAt` |
+| Libro | Lógico: se guarda la fecha en `deletedAt` |
+| Préstamo | Físico: se elimina la fila |
+
+Un usuario o libro eliminado:
+
+- No aparece en el listado y no se puede consultar, actualizar, prestar ni volver a eliminar (404).
+- Conserva sus préstamos devueltos, que siguen mostrando su nombre o título.
+- Mantiene ocupados su cédula, correo o ISBN.
+
+No existe una opción para restaurarlo.

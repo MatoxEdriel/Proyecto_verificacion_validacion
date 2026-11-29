@@ -7,6 +7,7 @@ export const users = sqliteTable("users", {
   lastName: text("last_name").notNull(),
   email: text("email").notNull().unique(),
   phone: text("phone").notNull(),
+  deletedAt: text("deleted_at"),
 });
 
 export const books = sqliteTable("books", {
@@ -18,6 +19,7 @@ export const books = sqliteTable("books", {
   year: integer("year").notNull(),
   totalCopies: integer("total_copies").notNull(),
   availableCopies: integer("available_copies").notNull(),
+  deletedAt: text("deleted_at"),
 });
 
 export const loans = sqliteTable("loans", {

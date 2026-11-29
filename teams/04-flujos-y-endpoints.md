@@ -53,6 +53,8 @@ Respuesta 200: `{ "role": "librarian" }`
 
 Sin header, respuesta 403: `{ "error": "Acceso denegado: se requiere rol bibliotecario" }`
 
+`DELETE` en usuarios y libros es un borrado lógico: el registro deja de aparecer y responde 404, pero la fila se conserva.
+
 ## Usuarios
 
 | Método y ruta | Uso | Éxito | Errores |

@@ -55,6 +55,7 @@ erDiagram
         text last_name
         text email UK
         text phone
+        text deleted_at
     }
     books {
         int id PK
@@ -65,6 +66,7 @@ erDiagram
         int year
         int total_copies
         int available_copies
+        text deleted_at
     }
     loans {
         int id PK
@@ -77,7 +79,7 @@ erDiagram
     }
 ```
 
-Las claves foráneas están activas (`PRAGMA foreign_keys = ON`) y borran en cascada. En el código TypeScript las columnas se usan en camelCase (`idNumber`, `availableCopies`).
+Las claves foráneas están activas (`PRAGMA foreign_keys = ON`). Usuarios y libros usan borrado lógico (`deleted_at`), así que la aplicación nunca elimina sus filas; los préstamos sí se borran físicamente. En el código TypeScript las columnas se usan en camelCase (`idNumber`, `availableCopies`).
 
 ## Convenciones
 

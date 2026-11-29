@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import type { Db } from "../../db/client";
 import { books } from "../../db/schema";
 import { HttpError } from "../../lib/http";
@@ -6,7 +6,7 @@ import { asObject, integer, requiredText } from "../../lib/validation";
 import { hasActiveLoans } from "../loans/loans.service";
 
 export type Book = typeof books.$inferSelect;
-export type NewBook = Omit<Book, "id" | "availableCopies">;
+export type NewBook = Omit<Book, "id" | "availableCopies" | "deletedAt">;
 
 const textFields = {
   isbn: "El ISBN es obligatorio",
@@ -38,13 +38,13 @@ function ensureUniqueIsbn(db: Db, isbn: string | undefined, exceptId = 0) {
 }
 
 export function getBook(db: Db, id: number): Book {
-  const book = db.select().from(books).where(eq(books.id, id)).get();
+  const book = db.select().from(books).where(and(eq(books.id, id), isNull(books.deletedAt))).get();
   if (!book) throw new HttpError(404, "Libro no encontrado");
   return book;
 }
 
 export function listBooks(db: Db): Book[] {
-  return db.select().from(books).orderBy(asc(books.title)).all();
+  return db.select().from(books).where(isNull(books.deletedAt)).orderBy(asc(books.title)).all();
 }
 
 export function createBook(db: Db, data: NewBook): Book {
@@ -66,5 +66,5 @@ export function updateBook(db: Db, id: number, data: Partial<NewBook>): Book {
 export function deleteBook(db: Db, id: number) {
   getBook(db, id);
   if (hasActiveLoans(db, { bookId: id })) throw new HttpError(409, "El libro tiene préstamos activos");
-  db.delete(books).where(eq(books.id, id)).run();
+  db.update(books).set({ deletedAt: new Date().toISOString() }).where(eq(books.id, id)).run();
 }

@@ -1,10 +1,11 @@
-import { createBook, listBooks } from "../modules/books/books.service";
-import { createLoan, listLoans } from "../modules/loans/loans.service";
-import { createUser, listUsers } from "../modules/users/users.service";
+import { createBook } from "../modules/books/books.service";
+import { createLoan } from "../modules/loans/loans.service";
+import { createUser } from "../modules/users/users.service";
 import { createDb, type Db } from "./client";
+import * as schema from "./schema";
 
 export function seed(db: Db) {
-  if (listUsers(db).length > 0 || listBooks(db).length > 0 || listLoans(db).length > 0) return false;
+  if (db.select().from(schema.users).get() || db.select().from(schema.books).get()) return false;
 
   const users = [
     ["0912345678", "Ana", "Pérez", "ana@example.com", "0991234567"],

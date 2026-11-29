@@ -1,4 +1,4 @@
-import { and, asc, eq, ne } from "drizzle-orm";
+import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import type { Db } from "../../db/client";
 import { users } from "../../db/schema";
 import { HttpError } from "../../lib/http";
@@ -6,7 +6,7 @@ import { asObject, fail, requiredText } from "../../lib/validation";
 import { hasActiveLoans } from "../loans/loans.service";
 
 export type User = typeof users.$inferSelect;
-export type NewUser = Omit<User, "id">;
+export type NewUser = Omit<User, "id" | "deletedAt">;
 
 const required: Record<keyof NewUser, string> = {
   idNumber: "La cédula es obligatoria",
@@ -41,13 +41,13 @@ function ensureUnique(db: Db, data: Partial<NewUser>, exceptId = 0) {
 }
 
 export function getUser(db: Db, id: number): User {
-  const user = db.select().from(users).where(eq(users.id, id)).get();
+  const user = db.select().from(users).where(and(eq(users.id, id), isNull(users.deletedAt))).get();
   if (!user) throw new HttpError(404, "Usuario no encontrado");
   return user;
 }
 
 export function listUsers(db: Db): User[] {
-  return db.select().from(users).orderBy(asc(users.lastName), asc(users.firstName)).all();
+  return db.select().from(users).where(isNull(users.deletedAt)).orderBy(asc(users.lastName), asc(users.firstName)).all();
 }
 
 export function createUser(db: Db, data: NewUser): User {
@@ -67,5 +67,5 @@ export function updateUser(db: Db, id: number, data: Partial<NewUser>): User {
 export function deleteUser(db: Db, id: number) {
   getUser(db, id);
   if (hasActiveLoans(db, { userId: id })) throw new HttpError(409, "El usuario tiene préstamos activos");
-  db.delete(users).where(eq(users.id, id)).run();
+  db.update(users).set({ deletedAt: new Date().toISOString() }).where(eq(users.id, id)).run();
 }

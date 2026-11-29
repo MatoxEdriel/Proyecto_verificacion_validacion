@@ -41,5 +41,6 @@ curl -i -H "X-Role: librarian" http://localhost:3000/api/users
 - Cédula, correo e ISBN no se repiten.
 - No se presta un libro sin ejemplares disponibles.
 - No se elimina un usuario o libro con préstamos activos.
-- Al eliminar un usuario o libro sin préstamos activos se borra también su historial de préstamos.
+- La eliminación de usuarios y libros es lógica: se marca `deletedAt` y se conserva el historial de préstamos.
+- La cédula, el correo y el ISBN de un registro eliminado siguen ocupados.
 - Un préstamo devuelto no se puede modificar.
