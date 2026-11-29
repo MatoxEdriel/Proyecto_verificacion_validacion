@@ -1,6 +1,5 @@
 # Sistema de Biblioteca Pública — Plan de Implementación
 
-> **Para agentes:** usar superpowers:executing-plans para ejecutar este plan tarea por tarea. Los pasos usan checkboxes (`- [ ]`).
 
 **Goal:** Aplicación web para que un bibliotecario gestione usuarios, libros y préstamos con CRUD completo y tests automatizados para la materia de Verificación y Validación.
 
