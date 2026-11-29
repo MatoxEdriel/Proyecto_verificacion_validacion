@@ -29,18 +29,22 @@ src/
 ├── index.ts               arranque
 ├── server.ts              registro de rutas
 ├── db/                    schema.ts, client.ts, seed.ts
-├── lib/                   http.ts, role.ts, validation.ts
+├── lib/                   email.ts, http.ts, role.ts, validation.ts
 ├── modules/
 │   ├── users/             users.routes.ts, users.service.ts
 │   ├── books/             books.routes.ts, books.service.ts
 │   └── loans/             loans.routes.ts, loans.service.ts
 └── frontend/
     ├── App.tsx, api.ts, main.tsx, index.html, styles.css
-    ├── components/        CrudPage.tsx
+    ├── assets/            icons/, animations/, favicon.svg
+    ├── components/        CrudPage.tsx, Modal.tsx, TextInput.tsx, Animation.tsx, ui.tsx, Icon.tsx
     └── pages/             Users.tsx, Books.tsx, Loans.tsx
-tests/                     role, users, books, loans
 drizzle/                   migraciones SQL
 ```
+
+## Diseño
+
+Estilo papel en negro mate (`#1C1B19`) y blanco hueso (`#F2EDE1`). El tema y las clases compartidas están en `src/frontend/styles.css`; el plugin de Tailwind se declara en `bunfig.toml`.
 
 ## Modelo de datos
 

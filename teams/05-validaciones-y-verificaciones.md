@@ -19,7 +19,7 @@ Los textos se recortan (`trim`) antes de guardarse.
 | `firstName` | obligatorio | El nombre es obligatorio | 400 |
 | `lastName` | obligatorio | El apellido es obligatorio | 400 |
 | `email` | obligatorio | El correo es obligatorio | 400 |
-| `email` | formato de correo | El correo no es válido | 400 |
+| `email` | `nombre@dominio.ext`: con `@`, dominio con punto, extensión de 2 letras o más, sin espacios ni puntos seguidos; se avisa en el campo y se valida en el servidor | El correo no es válido | 400 |
 | `email` | único | Ya existe un usuario con ese correo | 409 |
 | `phone` | obligatorio | El teléfono es obligatorio | 400 |
 
@@ -69,45 +69,13 @@ Cada ruta `/api/*` pasa por `guard()` (`src/lib/role.ts`), que llama a `requireR
 
 **Limitación:** el header lo envía el cliente, por lo que cualquiera puede escribirlo. Sirve para demostrar la verificación de rol, no es un mecanismo de seguridad. Para eso haría falta autenticación.
 
-## Pruebas automatizadas
-
-Resultado: **55 pruebas aprobadas, 0 fallidas**. Cobertura total: **92,86 % de funciones** y **98,16 % de líneas** (`bun test --coverage`). La cobertura no incluye el frontend.
-
-Cada prueba usa una base SQLite en memoria (`:memory:`), así no modifica `library.db`.
-
-| Archivo | Pruebas | Qué cubre |
-|---|---|---|
-| `tests/role.test.ts` | 4 | Acceso con rol, sin rol, con otro rol y rutas desconocidas |
-| `tests/users.test.ts` | 21 | Servicio y API de usuarios |
-| `tests/books.test.ts` | 13 | Servicio y API de libros |
-| `tests/loans.test.ts` | 16 | Servicio y API de préstamos, stock y eliminaciones |
-| `tests/seed.test.ts` | 1 | Los datos de ejemplo no se cargan dos veces |
-
-### Tipos de prueba
-
-- **Unitarias / de servicio:** llaman a las funciones del servicio contra la base en memoria.
-- **Integración / de API:** levantan el servidor en un puerto libre y hacen peticiones HTTP reales.
-
-## Trazabilidad de riesgos
-
-| ID | Riesgo | Resultado esperado | Dónde se prueba |
-|---|---|---|---|
-| RF-1 | Cédula, correo o ISBN duplicados | 409 | users, books |
-| RF-2 | Prestar sin ejemplares o romper el stock | 409 y stock sin cambio | loans |
-| RF-3 | Eliminar usuario o libro con préstamos activos | 409 y no se borra | loans |
-| RF-4 | Campos vacíos o cuerpo inválido | 400 | users, books |
-| RF-5 | Registro inexistente | 404 | users, books, loans |
-| RF-6 | Llamada sin rol o con otro rol | 403 | role, users, books, loans |
-
-El borrado lógico se prueba en users, books, loans y seed.
-
 ## Trazabilidad con el enunciado
 
-| Requisito | Endpoint | Prueba |
+| Requisito | Endpoint | Pantalla |
 |---|---|---|
-| Usuario: añadir, consultar, actualizar, eliminar, mostrar todos | `/api/users` | `creates, gets, updates, lists and deletes a user` |
-| Libro: insertar, consultar, actualizar, eliminar, mostrar todos | `/api/books` | `creates, gets, updates, lists and deletes a book` |
-| Préstamo: realizar, consultar, actualizar, eliminar, mostrar todos | `/api/loans` | `creates, gets, updates, lists and deletes a loan` |
+| Usuario: añadir, consultar, actualizar, eliminar, mostrar todos | `/api/users` | Usuarios |
+| Libro: insertar, consultar, actualizar, eliminar, mostrar todos | `/api/books` | Libros |
+| Préstamo: realizar, consultar, actualizar, eliminar, mostrar todos | `/api/loans` | Préstamos |
 
 ## Casos de prueba manuales para la presentación
 
@@ -115,8 +83,8 @@ Partiendo de los datos de ejemplo (`bun run seed`):
 
 | # | Pasos | Resultado esperado |
 |---|---|---|
-| 1 | Usuarios: pulsar Guardar con el formulario vacío | La cédula es obligatoria |
-| 2 | Usuarios: llenar todos los campos usando la cédula 0912345678 | Ya existe un usuario con esa cédula |
+| 1 | Usuarios: pulsar Nuevo usuario y luego Guardar sin llenar nada | La cédula es obligatoria |
+| 2 | Usuarios: en Nuevo usuario, llenar todos los campos usando la cédula 0912345678 | Ya existe un usuario con esa cédula |
 | 3 | Usuarios: eliminar a Ana Pérez | El usuario tiene préstamos activos |
 | 4 | Préstamos: prestar un libro | El préstamo queda Activo y bajan los disponibles |
 | 5 | Préstamos: registrar devolución | Queda Devuelto y suben los disponibles |
@@ -125,11 +93,11 @@ Partiendo de los datos de ejemplo (`bun run seed`):
 ## Otras verificaciones
 
 - `bun run typecheck`: sin errores de tipos con TypeScript `strict`.
-- Recorrido de la interfaz en un navegador (crear, consultar, actualizar, eliminar y devolver): se hizo una vez durante el desarrollo; no forma parte de `bun test`.
+- Las validaciones se comprueban de forma manual con los casos de la tabla anterior.
 
 ## Limitaciones conocidas
 
 - El correo duplicado distingue mayúsculas: `Ana@x.com` y `ana@x.com` se aceptan como distintos.
 - La cédula solo valida la cantidad de dígitos, no el dígito verificador.
 - El ISBN no valida formato, solo que exista y no se repita.
-- El frontend no tiene pruebas automatizadas.
+- El proyecto no tiene pruebas automatizadas.

@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { invalidEmailMessage, isEmail } from "../../lib/email";
 import { api } from "../api";
+import type { AnimationName } from "./Animation";
+import { FormModal, RecordModal } from "./Modal";
+import { TextInput } from "./TextInput";
+import { ActionButton, DataTable, ErrorMessage, NewButton, Sheet } from "./ui";
 
-export type Field = { name: string; label: string; type?: "text" | "email" | "number" };
+export type Field = { name: string; label: string; type?: "text" | "email" | "numeric" | "tel" | "number" };
 
 type Row = { id: number } & Record<string, unknown>;
 
@@ -9,24 +14,28 @@ type Props = {
   path: string;
   singular: string;
   plural: string;
+  icon: AnimationName;
   fields: Field[];
   columns: { label: string; render: (row: any) => ReactNode }[];
+  summary: (row: any) => { title: string; subtitle: string; badge: ReactNode; items: [string, ReactNode][] };
 };
 
-export function CrudPage({ path, singular, plural, fields, columns }: Props) {
+export function CrudPage({ path, singular, plural, icon, fields, columns, summary }: Props) {
   const empty = Object.fromEntries(fields.map((field) => [field.name, ""]));
   const [rows, setRows] = useState<Row[]>([]);
   const [form, setForm] = useState<Record<string, string>>(empty);
-  const [editingId, setEditingId] = useState<number | null>(null);
+  const [editing, setEditing] = useState<number | "new" | null>(null);
   const [selected, setSelected] = useState<Row | null>(null);
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, report = setError) {
     try {
-      setError("");
+      report("");
       await action();
     } catch (e) {
-      setError((e as Error).message);
+      report((e as Error).message);
     }
   }
 
@@ -36,113 +45,94 @@ export function CrudPage({ path, singular, plural, fields, columns }: Props) {
     run(load);
   }, [load]);
 
-  function reset() {
-    setForm(empty);
-    setEditingId(null);
+  function open(row?: Row) {
+    setSelected(null);
+    setFormError("");
+    setTouched({});
+    setForm(row ? Object.fromEntries(fields.map(({ name }) => [name, String(row[name])])) : empty);
+    setEditing(row ? row.id : "new");
   }
 
-  function save(event: FormEvent) {
-    event.preventDefault();
+  const invalid = ({ name, type }: Field) => type === "email" && form[name] !== "" && !isEmail(form[name]!);
+
+  function save() {
+    const wrong = fields.find(invalid);
+    if (wrong) {
+      setTouched((current) => ({ ...current, [wrong.name]: true }));
+      setFormError(invalidEmailMessage);
+      return;
+    }
     const body = Object.fromEntries(
       fields.map(({ name, type }) => [name, type === "number" ? Number(form[name]) : form[name]]),
     );
     run(async () => {
-      if (editingId === null) await api("POST", path, body);
-      else await api("PUT", `${path}/${editingId}`, body);
-      reset();
-      setSelected(null);
+      if (editing === "new") await api("POST", path, body);
+      else await api("PUT", `${path}/${editing}`, body);
+      setEditing(null);
       await load();
-    });
-  }
-
-  function edit(row: Row) {
-    setEditingId(row.id);
-    setForm(Object.fromEntries(fields.map(({ name }) => [name, String(row[name])])));
+    }, setFormError);
   }
 
   function remove(row: Row) {
     if (!confirm(`¿Eliminar este ${singular}?`)) return;
     run(async () => {
       await api("DELETE", `${path}/${row.id}`);
-      if (editingId === row.id) reset();
-      if (selected?.id === row.id) setSelected(null);
       await load();
     });
   }
 
   return (
     <>
-      {error && <div className="error">{error}</div>}
-      <form className="card" onSubmit={save} noValidate>
-        <h2>{editingId === null ? `Nuevo ${singular}` : `Editar ${singular}`}</h2>
-        <div className="fields">
-          {fields.map(({ name, label, type = "text" }) => (
-            <label key={name}>
-              {label}
-              <input
-                name={name}
-                type={type}
-                value={form[name]}
-                onChange={(e) => setForm({ ...form, [name]: e.target.value })}
-              />
-            </label>
-          ))}
-        </div>
-        <div className="actions">
-          <button type="submit">{editingId === null ? "Guardar" : "Actualizar"}</button>
-          {editingId !== null && (
-            <button type="button" onClick={reset}>
-              Cancelar
-            </button>
-          )}
-        </div>
-      </form>
-      {selected && (
-        <div className="card">
-          <h2>Consulta de {singular}</h2>
-          <dl>
-            {columns.map((column) => (
-              <div key={column.label} style={{ display: "contents" }}>
-                <dt>{column.label}</dt>
-                <dd>{column.render(selected)}</dd>
-              </div>
-            ))}
-          </dl>
-          <button onClick={() => setSelected(null)}>Cerrar</button>
-        </div>
-      )}
-      <div className="card">
-        <h2>Todos los {plural}</h2>
-        <table>
-          <thead>
-            <tr>
+      <ErrorMessage message={error} />
+      <Sheet icon={icon} count={rows.length} title={`Todos los ${plural}`} action={<NewButton label={`Nuevo ${singular}`} onClick={() => open()} />}>
+        <DataTable headers={columns.map((column) => column.label)} empty={rows.length === 0}>
+          {rows.map((row) => (
+            <tr key={row.id} className="hover:bg-base-200">
               {columns.map((column) => (
-                <th key={column.label}>{column.label}</th>
+                <td key={column.label}>{column.render(row)}</td>
               ))}
-              <th>Acciones</th>
+              <td>
+                <div className="flex justify-end gap-1">
+                  <ActionButton icon="view" label="Consultar" onClick={() => run(async () => setSelected(await api<Row>("GET", `${path}/${row.id}`)))} />
+                  <ActionButton icon="edit" label="Editar" onClick={() => open(row)} />
+                  <ActionButton icon="delete" label="Eliminar" danger onClick={() => remove(row)} />
+                </div>
+              </td>
             </tr>
-          </thead>
-          <tbody>
-            {rows.map((row) => (
-              <tr key={row.id}>
-                {columns.map((column) => (
-                  <td key={column.label}>{column.render(row)}</td>
-                ))}
-                <td>
-                  <div className="actions">
-                    <button onClick={() => run(async () => setSelected(await api<Row>("GET", `${path}/${row.id}`)))}>
-                      Consultar
-                    </button>
-                    <button onClick={() => edit(row)}>Editar</button>
-                    <button onClick={() => remove(row)}>Eliminar</button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {rows.length === 0 && <p>No hay registros.</p>}
-      </div>
+          ))}
+        </DataTable>
+      </Sheet>
+      {editing !== null && (
+        <FormModal
+          title={editing === "new" ? `Nuevo ${singular}` : `Editar ${singular}`}
+          icon={editing === "new" ? "add" : "edit"}
+          submitLabel={editing === "new" ? "Guardar" : "Actualizar"}
+          error={formError}
+          onSubmit={save}
+          onClose={() => setEditing(null)}
+        >
+          {fields.map((field) => {
+            const { name, label, type = "text" } = field;
+            const showError = touched[name] && invalid(field);
+            return (
+              <label key={name} className={showError ? "field field-invalid" : "field"} onBlur={() => setTouched((current) => ({ ...current, [name]: true }))}>
+                {label}
+                <TextInput
+                  name={name}
+                  inputMode={type === "number" ? "numeric" : type}
+                  value={form[name]!}
+                  onChange={(value) => {
+                    setFormError("");
+                    setForm((current) => ({ ...current, [name]: value }));
+                  }}
+                />
+                {showError && <span className="field-error">{invalidEmailMessage}. Ejemplo: nombre@correo.com</span>}
+              </label>
+            );
+          })}
+        </FormModal>
+      )}
+      {selected && <RecordModal {...summary(selected)} onEdit={() => open(selected)} onClose={() => setSelected(null)} />}
     </>
   );
 }

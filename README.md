@@ -12,10 +12,9 @@ bun dev
 
 Abrir http://localhost:3000
 
-## Pruebas
+## Verificar tipos
 
 ```bash
-bun test
 bun run typecheck
 ```
 

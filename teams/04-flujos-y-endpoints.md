@@ -74,12 +74,14 @@ curl -X PUT http://localhost:3000/api/users/1 -H "X-Role: librarian" -d '{"phone
 curl -X DELETE http://localhost:3000/api/users/4 -H "X-Role: librarian"
 ```
 
+Las acciones de cada fila son botones con icono; el nombre aparece al pasar el cursor (ojo: Consultar, lápiz: Editar, flecha: Registrar devolución, papelera: Eliminar).
+
 **Flujo en pantalla (pestaña Usuarios):**
 
-1. Llenar el formulario y pulsar **Guardar**.
+1. Pulsar **Nuevo usuario**, llenar la ventana y pulsar **Guardar**.
 2. El usuario aparece en la tabla "Todos los usuarios".
-3. **Consultar** muestra el detalle.
-4. **Editar** carga los datos en el formulario; se confirma con **Actualizar**.
+3. **Consultar** abre su ficha, desde la que también se puede editar.
+4. **Editar** abre la ventana con los datos; se confirma con **Actualizar**.
 5. **Eliminar** pide confirmación. Si tiene préstamos activos aparece el error.
 
 ## Libros
@@ -128,7 +130,7 @@ curl -X PUT http://localhost:3000/api/loans/1 -H "X-Role: librarian" -d '{"statu
 
 ```mermaid
 flowchart TD
-    A[Elegir usuario y libro con disponibles] --> B[Indicar fechas]
+    N[Pulsar Realizar préstamo] --> A[Elegir usuario y libro con disponibles] --> B[Indicar fechas]
     B --> C[Guardar]
     C --> D{Válido}
     D -- No --> E[Mensaje de error]

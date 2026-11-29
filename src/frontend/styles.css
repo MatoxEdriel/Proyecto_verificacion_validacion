@@ -1,20 +1,200 @@
-* { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, sans-serif; background: #f4f5f7; color: #1f2933; }
-header { background: #1f3a5f; color: #fff; padding: 16px 32px 0; }
-h1 { margin: 0 0 12px; font-size: 20px; }
-nav button { background: transparent; color: #fff; border: 0; border-radius: 6px 6px 0 0; padding: 10px 18px; }
-nav button.active { background: #f4f5f7; color: #1f2933; }
-main { max-width: 1000px; margin: 0 auto; padding: 24px; }
-button { cursor: pointer; font: inherit; padding: 6px 12px; border: 1px solid #b8c2cc; border-radius: 6px; background: #fff; }
-button[type="submit"] { background: #1f3a5f; color: #fff; border-color: #1f3a5f; }
-.card { background: #fff; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 1px 3px #0001; }
-.card h2 { margin: 0 0 12px; font-size: 16px; }
-.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 12px; }
-label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
-input, select { font: inherit; padding: 6px 8px; border: 1px solid #b8c2cc; border-radius: 6px; }
-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-th, td { text-align: left; padding: 8px; border-bottom: 1px solid #e4e7eb; }
-.actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.error { background: #fde8e8; color: #9b1c1c; padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; }
-dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
-dd { margin: 0; }
+@import "tailwindcss";
+@import "@fontsource-variable/nunito";
+
+@plugin "daisyui" {
+  themes: false;
+}
+
+@plugin "daisyui/theme" {
+  name: "paper";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #fbf8f0;
+  --color-base-200: #f2ede1;
+  --color-base-300: #d9d2c0;
+  --color-base-content: #1c1b19;
+  --color-primary: #1c1b19;
+  --color-primary-content: #f2ede1;
+  --color-secondary: #57534a;
+  --color-secondary-content: #f2ede1;
+  --color-accent: #57534a;
+  --color-accent-content: #f2ede1;
+  --color-neutral: #1c1b19;
+  --color-neutral-content: #f2ede1;
+  --color-info: #57534a;
+  --color-info-content: #f2ede1;
+  --color-success: #4a5a3c;
+  --color-success-content: #f2ede1;
+  --color-warning: #8a6a2a;
+  --color-warning-content: #f2ede1;
+  --color-error: #8c2f25;
+  --color-error-content: #f8f4e9;
+  --radius-selector: 999px;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --border: 1px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "Nunito Variable", ui-rounded, system-ui, sans-serif;
+  --shadow-paper: 0 1px 2px rgb(28 27 25 / 0.06), 0 10px 28px -14px rgb(28 27 25 / 0.22);
+}
+
+@layer base {
+  body {
+    background-image: radial-gradient(rgb(28 27 25 / 0.07) 1px, transparent 1px);
+    background-size: 22px 22px;
+  }
+}
+
+@layer components {
+  .sheet {
+    @apply card border border-base-300 bg-base-100 p-6 shadow-paper;
+  }
+
+  .sheet-title {
+    @apply mb-5 flex flex-wrap items-center gap-3 text-xl font-extrabold tracking-tight;
+  }
+
+  .sheet-icon {
+    @apply grid size-14 flex-none place-items-center rounded-full bg-neutral text-neutral-content;
+  }
+
+  .form-grid {
+    @apply mb-5 grid gap-4 sm:grid-cols-2;
+  }
+
+  .field {
+    @apply flex flex-col gap-1.5 text-sm font-bold;
+  }
+
+  .field > :is(.input, .select),
+  .ink-input {
+    @apply bg-white/60 font-medium;
+  }
+
+  .tab-button {
+    @apply btn border-0 bg-transparent font-bold text-neutral-content shadow-none hover:bg-white/10;
+  }
+
+  .tab-button[aria-selected="true"] {
+    @apply bg-base-200 text-base-content hover:bg-base-200;
+  }
+
+  .avatar-badge {
+    @apply grid flex-none place-items-center rounded-full bg-neutral font-extrabold text-neutral-content;
+  }
+
+  .dialog-box {
+    @apply border border-base-300 bg-base-100;
+  }
+
+  .dialog-header {
+    @apply flex items-center gap-4 border-b border-dashed border-base-300 px-6 py-5;
+  }
+
+  .dialog-box form {
+    @apply pt-5;
+  }
+
+  .dialog-box .form-grid,
+  .dialog-box .alert {
+    @apply mx-6;
+  }
+
+  .dialog-footer {
+    @apply flex flex-wrap justify-end gap-2 border-t border-dashed border-base-300 bg-base-200/60 px-6 py-4;
+  }
+
+  .record {
+    @apply px-6 py-2;
+  }
+
+  .record-row {
+    @apply grid grid-cols-[9rem_1fr] items-center gap-4 border-b border-base-300/60 py-3 last:border-b-0;
+  }
+
+  .record-row dt {
+    @apply text-xs font-extrabold uppercase tracking-wide text-secondary;
+  }
+
+  .record-row dd {
+    @apply min-w-0 font-semibold break-words;
+  }
+
+  .field-invalid .ink-input {
+    @apply border-error;
+  }
+
+  .field-error {
+    @apply text-xs font-bold text-error;
+  }
+
+  .ink {
+    @apply relative block w-full text-sm font-medium;
+  }
+
+  .ink-input,
+  .ink-view {
+    font-kerning: none;
+    font-variant-ligatures: none;
+    letter-spacing: normal;
+  }
+
+  .ink-input {
+    @apply w-full;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+    caret-color: var(--color-base-content);
+    font-size: inherit;
+  }
+
+  .ink-input::selection {
+    color: transparent;
+    background: rgb(28 27 25 / 0.18);
+  }
+
+  .ink-view {
+    @apply pointer-events-none select-none absolute inset-y-0 z-10 flex items-center overflow-hidden whitespace-pre;
+    left: calc(0.75rem + var(--border));
+    right: calc(0.75rem + var(--border));
+  }
+
+  .ink-line {
+    @apply flex-none;
+  }
+
+  .ink-letter {
+    display: inline-block;
+    white-space: pre;
+  }
+
+  .ink-fresh {
+    animation: ink 650ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .icon {
+    display: inline-block;
+    width: 1.15rem;
+    height: 1.15rem;
+    flex: none;
+    background-color: currentColor;
+    mask: var(--icon) center / contain no-repeat;
+  }
+}
+
+@keyframes ink {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+    transform: translateY(-0.45em) scale(1.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-fresh {
+    animation: none;
+  }
+}

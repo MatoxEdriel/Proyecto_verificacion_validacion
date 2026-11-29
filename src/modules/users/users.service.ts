@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import type { Db } from "../../db/client";
 import { users } from "../../db/schema";
+import { invalidEmailMessage, isEmail } from "../../lib/email";
 import { HttpError } from "../../lib/http";
 import { asObject, fail, requiredText } from "../../lib/validation";
 import { hasActiveLoans } from "../loans/loans.service";
@@ -24,7 +25,7 @@ function validate(data: unknown, partial: boolean) {
     result[key] = requiredText(input[key], required[key]);
   }
   if (result.idNumber && !/^\d{10}$/.test(result.idNumber)) fail("La cédula debe tener 10 dígitos");
-  if (result.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(result.email)) fail("El correo no es válido");
+  if (result.email && !isEmail(result.email)) fail(invalidEmailMessage);
   return result;
 }
 

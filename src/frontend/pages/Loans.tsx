@@ -1,5 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../api";
+import { Icon } from "../components/Icon";
+import { FormModal, RecordModal } from "../components/Modal";
+import { ActionButton, DataTable, ErrorMessage, Identity, NewButton, Sheet } from "../components/ui";
 
 type Loan = {
   id: number;
@@ -15,22 +18,28 @@ type Book = { id: number; title: string; availableCopies: number };
 
 const today = () => new Date().toLocaleDateString("en-CA");
 const statusLabel = { active: "Activo", returned: "Devuelto" };
+const emptyForm = () => ({ userId: "", bookId: "", loanDate: today(), dueDate: "" });
+
+const statusBadge = (loan: Loan) => (
+  <span className={`badge font-bold ${loan.status === "active" ? "badge-primary" : "badge-ghost"}`}>{statusLabel[loan.status]}</span>
+);
 
 export function Loans() {
   const [loans, setLoans] = useState<Loan[]>([]);
   const [users, setUsers] = useState<User[]>([]);
   const [books, setBooks] = useState<Book[]>([]);
-  const [form, setForm] = useState({ userId: "", bookId: "", loanDate: today(), dueDate: "" });
+  const [form, setForm] = useState<ReturnType<typeof emptyForm> | null>(null);
   const [editing, setEditing] = useState<Loan | null>(null);
   const [selected, setSelected] = useState<Loan | null>(null);
   const [error, setError] = useState("");
+  const [formError, setFormError] = useState("");
 
-  async function run(action: () => Promise<void>) {
+  async function run(action: () => Promise<void>, report = setError) {
     try {
-      setError("");
+      report("");
       await action();
     } catch (e) {
-      setError((e as Error).message);
+      report((e as Error).message);
     }
   }
 
@@ -44,36 +53,85 @@ export function Loans() {
     run(load);
   }, []);
 
-  async function change(method: string, id: number, body?: unknown) {
-    await api(method, `/loans/${id}`, body);
-    setEditing(null);
-    setSelected(null);
-    await load();
+  function openNew() {
+    setFormError("");
+    setForm(emptyForm());
   }
 
-  function create(event: FormEvent) {
-    event.preventDefault();
+  function openEdit(loan: Loan) {
+    setSelected(null);
+    setFormError("");
+    setEditing(loan);
+  }
+
+  function create() {
+    if (!form) return;
     run(async () => {
       await api("POST", "/loans", { ...form, userId: Number(form.userId), bookId: Number(form.bookId) });
-      setForm({ userId: "", bookId: "", loanDate: today(), dueDate: "" });
+      setForm(null);
+      await load();
+    }, setFormError);
+  }
+
+  function saveDueDate() {
+    if (!editing) return;
+    run(async () => {
+      await api("PUT", `/loans/${editing.id}`, { dueDate: editing.dueDate });
+      setEditing(null);
+      await load();
+    }, setFormError);
+  }
+
+  function giveBack(loan: Loan) {
+    run(async () => {
+      await api("PUT", `/loans/${loan.id}`, { status: "returned" });
       await load();
     });
   }
 
-  function saveDueDate(event: FormEvent) {
-    event.preventDefault();
-    if (editing) run(() => change("PUT", editing.id, { dueDate: editing.dueDate }));
+  function remove(loan: Loan) {
+    if (!confirm("¿Eliminar este préstamo?")) return;
+    run(async () => {
+      await api("DELETE", `/loans/${loan.id}`);
+      await load();
+    });
   }
 
   return (
     <>
-      {error && <div className="error">{error}</div>}
-      <form className="card" onSubmit={create} noValidate>
-        <h2>Realizar préstamo</h2>
-        <div className="fields">
-          <label>
+      <ErrorMessage message={error} />
+      <Sheet icon="loans" count={loans.length} title="Todos los préstamos" action={<NewButton label="Realizar préstamo" onClick={openNew} />}>
+        <DataTable headers={["Usuario", "Libro", "Prestado", "Devolver hasta", "Estado"]} empty={loans.length === 0}>
+          {loans.map((loan) => (
+            <tr key={loan.id} className="hover:bg-base-200">
+              <td>
+                <Identity badge={loan.userName.split(" ").map((word) => word[0]).slice(0, 2).join("")} title={loan.userName} />
+              </td>
+              <td>{loan.bookTitle}</td>
+              <td className="whitespace-nowrap">{loan.loanDate}</td>
+              <td className="whitespace-nowrap">{loan.dueDate}</td>
+              <td>{statusBadge(loan)}</td>
+              <td>
+                <div className="flex justify-end gap-1">
+                  <ActionButton icon="view" label="Consultar" onClick={() => run(async () => setSelected(await api<Loan>("GET", `/loans/${loan.id}`)))} />
+                  {loan.status === "active" && (
+                    <>
+                      <ActionButton icon="edit" label="Editar" onClick={() => openEdit(loan)} />
+                      <ActionButton icon="return" label="Registrar devolución" onClick={() => giveBack(loan)} />
+                    </>
+                  )}
+                  <ActionButton icon="delete" label="Eliminar" danger onClick={() => remove(loan)} />
+                </div>
+              </td>
+            </tr>
+          ))}
+        </DataTable>
+      </Sheet>
+      {form && (
+        <FormModal title="Realizar préstamo" icon="add" submitLabel="Guardar" error={formError} onSubmit={create} onClose={() => setForm(null)}>
+          <label className="field">
             Usuario
-            <select name="userId" value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
+            <select className="select w-full" name="userId" value={form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}>
               <option value="">Seleccione</option>
               {users.map((user) => (
                 <option key={user.id} value={user.id}>
@@ -82,9 +140,9 @@ export function Loans() {
               ))}
             </select>
           </label>
-          <label>
+          <label className="field">
             Libro
-            <select name="bookId" value={form.bookId} onChange={(e) => setForm({ ...form, bookId: e.target.value })}>
+            <select className="select w-full" name="bookId" value={form.bookId} onChange={(e) => setForm({ ...form, bookId: e.target.value })}>
               <option value="">Seleccione</option>
               {books
                 .filter((book) => book.availableCopies > 0)
@@ -95,95 +153,39 @@ export function Loans() {
                 ))}
             </select>
           </label>
-          <label>
+          <label className="field">
             Fecha de préstamo
-            <input name="loanDate" type="date" value={form.loanDate} onChange={(e) => setForm({ ...form, loanDate: e.target.value })} />
+            <input className="input w-full" name="loanDate" type="date" value={form.loanDate} onChange={(e) => setForm({ ...form, loanDate: e.target.value })} />
           </label>
-          <label>
+          <label className="field">
             Fecha de devolución
-            <input name="dueDate" type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
+            <input className="input w-full" name="dueDate" type="date" value={form.dueDate} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} />
           </label>
-        </div>
-        <button type="submit">Guardar</button>
-      </form>
+        </FormModal>
+      )}
       {editing && (
-        <form className="card" onSubmit={saveDueDate} noValidate>
-          <h2>
-            Editar préstamo de {editing.userName}
-          </h2>
-          <div className="fields">
-            <label>
-              Fecha de devolución
-              <input type="date" value={editing.dueDate} onChange={(e) => setEditing({ ...editing, dueDate: e.target.value })} />
-            </label>
-          </div>
-          <div className="actions">
-            <button type="submit">Actualizar</button>
-            <button type="button" onClick={() => setEditing(null)}>
-              Cancelar
-            </button>
-          </div>
-        </form>
+        <FormModal title="Editar préstamo" icon="edit" submitLabel="Actualizar" error={formError} onSubmit={saveDueDate} onClose={() => setEditing(null)}>
+          <label className="field">
+            Fecha de devolución
+            <input className="input w-full" name="dueDate" type="date" value={editing.dueDate} onChange={(e) => setEditing({ ...editing, dueDate: e.target.value })} />
+          </label>
+        </FormModal>
       )}
       {selected && (
-        <div className="card">
-          <h2>Consulta de préstamo</h2>
-          <dl>
-            <dt>Usuario</dt>
-            <dd>{selected.userName}</dd>
-            <dt>Libro</dt>
-            <dd>{selected.bookTitle}</dd>
-            <dt>Prestado</dt>
-            <dd>{selected.loanDate}</dd>
-            <dt>Devolver hasta</dt>
-            <dd>{selected.dueDate}</dd>
-            <dt>Devuelto</dt>
-            <dd>{selected.returnDate ?? "Pendiente"}</dd>
-            <dt>Estado</dt>
-            <dd>{statusLabel[selected.status]}</dd>
-          </dl>
-          <button onClick={() => setSelected(null)}>Cerrar</button>
-        </div>
+        <RecordModal
+          title={selected.bookTitle}
+          subtitle={`Prestado a ${selected.userName}`}
+          badge={<Icon name="loans" />}
+          items={[
+            ["Prestado", selected.loanDate],
+            ["Devolver hasta", selected.dueDate],
+            ["Devuelto", selected.returnDate ?? "Pendiente"],
+            ["Estado", statusBadge(selected)],
+          ]}
+          onEdit={selected.status === "active" ? () => openEdit(selected) : undefined}
+          onClose={() => setSelected(null)}
+        />
       )}
-      <div className="card">
-        <h2>Todos los préstamos</h2>
-        <table>
-          <thead>
-            <tr>
-              <th>Usuario</th>
-              <th>Libro</th>
-              <th>Prestado</th>
-              <th>Devolver hasta</th>
-              <th>Estado</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {loans.map((loan) => (
-              <tr key={loan.id}>
-                <td>{loan.userName}</td>
-                <td>{loan.bookTitle}</td>
-                <td>{loan.loanDate}</td>
-                <td>{loan.dueDate}</td>
-                <td>{statusLabel[loan.status]}</td>
-                <td>
-                  <div className="actions">
-                    <button onClick={() => run(async () => setSelected(await api<Loan>("GET", `/loans/${loan.id}`)))}>Consultar</button>
-                    {loan.status === "active" && (
-                      <>
-                        <button onClick={() => setEditing(loan)}>Editar</button>
-                        <button onClick={() => run(() => change("PUT", loan.id, { status: "returned" }))}>Registrar devolución</button>
-                      </>
-                    )}
-                    <button onClick={() => confirm("¿Eliminar este préstamo?") && run(() => change("DELETE", loan.id))}>Eliminar</button>
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {loans.length === 0 && <p>No hay registros.</p>}
-      </div>
     </>
   );
 }
