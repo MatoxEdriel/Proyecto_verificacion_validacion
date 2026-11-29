@@ -1,0 +1,5 @@
+node_modules
+library.db*
+coverage
+.DS_Store
+.env
